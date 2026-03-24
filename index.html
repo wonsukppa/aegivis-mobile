@@ -475,6 +475,47 @@
                     <p class="text-[9px] text-slate-400 leading-relaxed">도로면 레이더(80GHz) + AI카메라 연속 모니터링 중. <b class="text-blue-300">15cm 도달 전 선제 출동</b>이 핵심입니다. 출동 수락 시 GPS가 상황실에 실시간 공유됩니다.</p>
                 </div>
 
+                <!-- Evidence & Reporting Section (Initially Hidden, shown after arrival) -->
+                <div id="evidence-section" class="px-1 mt-6 hidden">
+                    <div class="flex justify-between items-center mb-4 px-1">
+                        <h3 class="text-[9px] text-slate-500 font-black uppercase tracking-widest">증거 수집 및 조치 보고 (EVIDENCE)</h3>
+                        <span class="text-[8px] text-blue-400 font-bold">● 단계별 기록 중</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <!-- Photo 1: Before -->
+                        <div id="photo-before-slot" class="glass rounded-2xl aspect-square flex flex-col items-center justify-center border-2 border-dashed border-white/10 relative overflow-hidden group active:scale-95 transition-transform" onclick="triggerCamera('before')">
+                            <i class="fas fa-camera text-slate-600 text-xl mb-2 group-hover:text-blue-400"></i>
+                            <p class="text-[8px] text-slate-500 font-bold uppercase text-center px-1 leading-tight">조작 전 전경<br>(진입차단 전)</p>
+                            <img id="img-before" class="absolute inset-0 w-full h-full object-cover hidden">
+                            <div id="check-before" class="absolute top-2 right-2 w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center hidden">
+                                <i class="fas fa-check text-[8px] text-white"></i>
+                            </div>
+                        </div>
+
+                        <!-- Photo 2: After -->
+                        <div id="photo-after-slot" class="glass rounded-2xl aspect-square flex flex-col items-center justify-center border-2 border-dashed border-white/10 relative overflow-hidden group opacity-40 pointer-events-none active:scale-95 transition-transform" onclick="triggerCamera('after')">
+                            <i class="fas fa-camera text-slate-600 text-xl mb-2 group-hover:text-blue-400"></i>
+                            <p class="text-[8px] text-slate-500 font-bold uppercase text-center px-1 leading-tight">조작 후 전경<br>(진입차단 완료)</p>
+                            <img id="img-after" class="absolute inset-0 w-full h-full object-cover hidden">
+                            <div id="check-after" class="absolute top-2 right-2 w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center hidden">
+                                <i class="fas fa-check text-[8px] text-white"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auto-log Status -->
+                    <div class="glass p-4 rounded-2xl space-y-2 border border-white/5">
+                        <div class="flex justify-between items-center">
+                            <p class="text-[9px] text-slate-400">법적 증거 저장 서버</p>
+                            <span class="text-[8px] text-emerald-400 font-bold tracking-tighter uppercase">연결됨 (SECURE)</span>
+                        </div>
+                        <div id="report-log" class="text-[8px] text-slate-500 font-mono space-y-1">
+                            <p>> GPS 위변조 방지 레이어 활성화...</p>
+                        </div>
+                    </div>
+                </div>
+
             </div>
             <!-- END detail-view -->
 
@@ -527,7 +568,7 @@
             <i class="fas fa-user-circle text-slate-600 cursor-pointer"></i>
         </nav>
 
-        <!-- SUCCESS OVERLAY -->
+        <!-- SUCCESS OVERLAY (Site Arrival) -->
         <div id="success-overlay" class="absolute inset-0 z-[100] bg-emerald-600 flex flex-col items-center justify-center text-center p-8 hidden opacity-0 transition-opacity duration-500">
             <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center mb-6 shadow-2xl">
                 <i class="fas fa-check text-emerald-600 text-3xl"></i>
@@ -542,7 +583,62 @@
                 <p>🆔 요원 ID: <span id="success-agent">-</span></p>
                 <p>✅ 상황실 기록: <span class="text-yellow-300">대시보드 업데이트 완료</span></p>
             </div>
-            <button onclick="returnToDashboardAfterArrival()" class="mt-8 bg-white text-emerald-600 py-3 px-10 rounded-full font-black text-xs uppercase tracking-widest shadow-xl">대시보드로 돌아가기</button>
+            <button onclick="startReportingStep()" class="mt-8 bg-white text-emerald-600 py-3 px-10 rounded-full font-black text-xs uppercase tracking-widest shadow-xl">증거 수집 및 보고 시작</button>
+        </div>
+
+        <!-- CAMERA SIMULATION OVERLAY (Initially Hidden) -->
+        <div id="camera-overlay" class="absolute inset-0 z-[200] bg-black hidden flex-col items-center justify-between py-12 px-8">
+            <div class="w-full flex justify-between items-center">
+                <i class="fas fa-times text-white text-xl cursor-pointer" onclick="closeCamera()"></i>
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                    <span class="text-[10px] text-white font-black tracking-widest">EVIDENCE CAPTURE</span>
+                </div>
+                <i class="fas fa-bolt text-yellow-400"></i>
+            </div>
+
+            <!-- Viewfinder -->
+            <div class="w-full aspect-square border-2 border-white/20 rounded-3xl relative overflow-hidden">
+                <div class="absolute inset-0 bg-slate-800 flex items-center justify-center">
+                    <i class="fas fa-video text-white/10 text-6xl"></i>
+                    <!-- Reference Grid -->
+                    <div class="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">
+                        <div class="border border-white/5"></div><div class="border border-white/5"></div><div class="border border-white/5"></div>
+                        <div class="border border-white/5"></div><div class="border border-white/5"></div><div class="border border-white/5"></div>
+                        <div class="border border-white/5"></div><div class="border border-white/5"></div><div class="border border-white/5"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full flex flex-col items-center gap-6">
+                <p id="camera-hint" class="text-blue-300 text-[10px] font-bold uppercase tracking-widest text-center">차단기 조작 전 전체 현장 촬영</p>
+                <div class="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center cursor-pointer active:scale-90 transition-transform" onclick="capturePhoto()">
+                    <div class="w-16 h-16 bg-white rounded-full"></div>
+                </div>
+                <p class="text-slate-500 text-[9px] font-bold">Aegivis Time-stamped / GPS Verified</p>
+            </div>
+        </div>
+
+        <!-- FINAL REPORT OVERLAY (Initially Hidden) -->
+        <div id="report-overlay" class="absolute inset-0 z-[300] bg-[#05070a] flex flex-col items-center justify-center text-center p-8 hidden">
+            <div class="w-24 h-24 bg-blue-600 rounded-full flex items-center justify-center mb-8 shadow-2xl shadow-blue-500/20">
+                <i class="fas fa-file-signature text-white text-4xl"></i>
+            </div>
+            <h2 class="text-2xl font-black text-white mb-2 tracking-tight">최종 조치 보고서 제출</h2>
+            <p class="text-slate-400 text-xs leading-relaxed opacity-80 mb-8">
+                현장 조치(진입 통제/차단) 완료 및 증거 사진 2매가<br>상황실 서버에 영구적으로 기록되었습니다.
+            </p>
+            <div class="w-full space-y-3 mb-10">
+                <div class="glass p-4 rounded-2xl flex justify-between items-center text-left">
+                    <p class="text-[9px] text-slate-500 uppercase font-black">Report ID</p>
+                    <p class="text-xs font-mono text-white">#AEG-2026-0324</p>
+                </div>
+                <div class="glass p-4 rounded-2xl text-left">
+                    <p class="text-[9px] text-slate-500 uppercase font-black mb-1">Status Summary</p>
+                    <p class="text-xs font-bold text-white">세종로 지하차도 — 조치 완료 (차단막 하강)</p>
+                </div>
+            </div>
+            <button onclick="returnToDashboardAfterReport()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl active:scale-95 transition-transform">대시보드로 돌아가기</button>
         </div>
 
     </div>
@@ -782,6 +878,143 @@
             successOverlay.classList.remove('opacity-100');
             showDashboard();
         }
+
+        // --- NEW EVIDENCE & REPORTING LOGIC ---
+        let currentReportStep = 'none'; // none, arrived, photo_before, operation_done, photo_after
+        let cameraType = 'before';
+
+        function startReportingStep() {
+            successOverlay.classList.add('hidden');
+            successOverlay.classList.remove('opacity-100'); // Clean up opacity too
+            
+            // Switch to detail view of the current site if not already there
+            dashboardView.classList.add('hidden');
+            detailView.classList.remove('hidden');
+            
+            document.getElementById('evidence-section').classList.remove('hidden');
+            currentReportStep = 'arrived';
+            updateActionBtnForReporting();
+            
+            // Log to HQ
+            const hqLog = document.getElementById('hq-log');
+            if (hqLog) {
+                hqLog.innerHTML = `<p class="text-emerald-400 font-bold">● [${currentSiteName}] 요원 현장 도착 및 인증 완료 (증거수합 시작)</p>` + hqLog.innerHTML;
+            }
+
+            // Ensure scroll to bottom to see evidence section
+            const scrollArea = document.getElementById('scroll-area');
+            if (scrollArea) scrollArea.scrollTop = scrollArea.scrollHeight;
+        }
+
+        function updateActionBtnForReporting() {
+            const actionBtn = document.getElementById('main-action-btn');
+            const actionHint = document.getElementById('action-hint');
+            actionBar.classList.remove('hidden');
+
+            if (currentReportStep === 'arrived') {
+                actionBtn.innerHTML = `<i class="fas fa-camera text-sm mr-2"></i>조작 전 현장 사진 촬영`;
+                actionBtn.onclick = () => triggerCamera('before');
+                actionBtn.className = 'w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3';
+                actionHint.innerText = '법적 책임 증명을 위해 조작 전 현장 전경 사진이 필요합니다.';
+            } else if (currentReportStep === 'photo_before') {
+                actionBtn.innerHTML = `<i class="fas fa-hand-pointer text-sm mr-2"></i>차단막 조작 완료 확인`;
+                actionBtn.onclick = () => completeOperation();
+                actionBtn.className = 'w-full bg-gradient-to-r from-red-600 to-red-800 text-white py-5 rounded-2xl font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3';
+                actionHint.innerText = '실제 조작반의 물리 버튼을 눌러 차단막을 내린 후 버튼을 눌러주세요.';
+            } else if (currentReportStep === 'operation_done') {
+                actionBtn.innerHTML = `<i class="fas fa-camera text-sm mr-2"></i>조작 후 결과 사진 촬영`;
+                actionBtn.onclick = () => triggerCamera('after');
+                actionBtn.className = 'w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3';
+                actionHint.innerText = '차단막 하강이 완료된 현장 사진을 촬영해 주세요.';
+            } else if (currentReportStep === 'photo_after') {
+                actionBtn.innerHTML = `<i class="fas fa-file-export text-sm mr-2"></i>최종 조치 보고서 제출`;
+                actionBtn.onclick = () => submitFinalReport();
+                actionBtn.className = 'w-full bg-emerald-600 text-white py-5 rounded-2xl font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/20';
+                actionHint.innerText = '모든 데이터와 사진이 상황실에 최종 전송됩니다.';
+            }
+        }
+
+        function triggerCamera(type) {
+            cameraType = type;
+            const overlay = document.getElementById('camera-overlay');
+            const hint = document.getElementById('camera-hint');
+            overlay.classList.remove('hidden');
+            hint.innerText = type === 'before' ? '차단기 조작 전 전체 현장 촬영' : '차단기 조작 후 결과 사진 촬영';
+        }
+
+        function closeCamera() {
+            document.getElementById('camera-overlay').classList.add('hidden');
+        }
+
+        function capturePhoto() {
+            // Simulate capture with a flash effect
+            const overlay = document.getElementById('camera-overlay');
+            overlay.classList.add('bg-white');
+            setTimeout(() => {
+                overlay.classList.remove('bg-white');
+                overlay.classList.add('hidden');
+                
+                // Show photo in slot
+                const imgId = cameraType === 'before' ? 'img-before' : 'img-after';
+                const checkId = cameraType === 'before' ? 'check-before' : 'check-after';
+                const img = document.getElementById(imgId);
+                img.src = cameraType === 'before' ? 
+                    "https://images.unsplash.com/photo-1542128962-9d50ad7bf714?q=80&w=400" : 
+                    "https://images.unsplash.com/photo-1510156905531-15b6d5952d9b?q=80&w=400";
+                img.classList.remove('hidden');
+                document.getElementById(checkId).classList.remove('hidden');
+
+                // Update step
+                if (cameraType === 'before') {
+                    currentReportStep = 'photo_before';
+                    document.getElementById('photo-after-slot').classList.remove('opacity-40', 'pointer-events-none');
+                } else {
+                    currentReportStep = 'photo_after';
+                }
+                
+                updateActionBtnForReporting();
+                
+                // Update log
+                const log = document.getElementById('report-log');
+                const time = new Date().toLocaleTimeString();
+                log.innerHTML += `<p class="text-blue-400">[${time}] 사진 수집 완료: ${cameraType === 'before' ? '조작전' : '조작후'}</p>`;
+            }, 150);
+        }
+
+        function completeOperation() {
+            currentReportStep = 'operation_done';
+            updateActionBtnForReporting();
+            const log = document.getElementById('report-log');
+            const time = new Date().toLocaleTimeString();
+            log.innerHTML += `<p class="text-red-400">[${time}] 물리 조작 확인완료 (차단막 하강)</p>`;
+        }
+
+        function submitFinalReport() {
+            document.getElementById('report-overlay').classList.remove('hidden');
+        }
+
+        function returnToDashboardAfterReport() {
+            document.getElementById('report-overlay').classList.add('hidden');
+            showDashboard();
+            
+            // Reset for next time
+            currentReportStep = 'none';
+            document.getElementById('evidence-section').classList.add('hidden');
+            const imgBefore = document.getElementById('img-before');
+            if (imgBefore) imgBefore.classList.add('hidden');
+            const imgAfter = document.getElementById('img-after');
+            if (imgAfter) imgAfter.classList.add('hidden');
+            const checkBefore = document.getElementById('check-before');
+            if (checkBefore) checkBefore.classList.add('hidden');
+            const checkAfter = document.getElementById('check-after');
+            if (checkAfter) checkAfter.classList.add('hidden');
+
+            const hqLog = document.getElementById('hq-log');
+            if (hqLog) {
+                hqLog.innerHTML = `<p class="text-blue-400 font-bold">● [${currentSiteName}] 조치 완료 보고서 수신됨</p>` + hqLog.innerHTML;
+            }
+        }
+
     </script>
 </body>
 </html>
